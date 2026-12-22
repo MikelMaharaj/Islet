@@ -1,0 +1,95 @@
+<Application x:Class="Islet.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" ShutdownMode="OnExplicitShutdown">
+  <Application.Resources>
+    <SolidColorBrush x:Key="Surface" Color="#000000"/>
+    <SolidColorBrush x:Key="Card" Color="#17171A"/>
+    <SolidColorBrush x:Key="CardHover" Color="#26262B"/>
+    <SolidColorBrush x:Key="Ink" Color="#F5F3F0"/>
+    <SolidColorBrush x:Key="Muted" Color="#A6A29D"/>
+    <SolidColorBrush x:Key="Accent" Color="#FFB27A"/>
+    <SolidColorBrush x:Key="OnAccent" Color="#26130A"/>
+    <SolidColorBrush x:Key="Alert" Color="#FF7A6B"/>
+    <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+    <Style x:Key="Focus"><Setter Property="Control.Template"><Setter.Value><ControlTemplate>
+      <Rectangle RadiusX="10" RadiusY="10" Stroke="{DynamicResource Ink}" StrokeThickness="2" Margin="-2"/>
+    </ControlTemplate></Setter.Value></Setter></Style>
+
+    <Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style>
+    <Style x:Key="Sub" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="{DynamicResource Muted}"/><Setter Property="FontSize" Value="12"/></Style>
+    <Style x:Key="Head" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="14"/></Style>
+    <Style x:Key="Glyph" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="FontFamily" Value="{StaticResource Icons}"/><Setter Property="FontSize" Value="14"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
+
+    <!-- Buttons only take focus once the island itself has it, so a click never steals focus from your app. -->
+    <Style x:Key="BtnBase" TargetType="ButtonBase">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="{DynamicResource Card}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Focusable" Value="{Binding IsActive, RelativeSource={RelativeSource AncestorType=Window}}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ButtonBase">
+        <Border x:Name="B" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+          <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource CardHover}"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.7"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.4"/></Trigger>
+        </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="TextBtn" TargetType="Button" BasedOn="{StaticResource BtnBase}"><Setter Property="Padding" Value="14,0"/><Setter Property="Height" Value="34"/><Setter Property="HorizontalContentAlignment" Value="Center"/></Style>
+    <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource TextBtn}">
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="B" Background="{DynamicResource Accent}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+          <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{DynamicResource OnAccent}"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.88"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter></Style>
+    <Style x:Key="IconBtn" TargetType="Button" BasedOn="{StaticResource BtnBase}">
+      <Setter Property="FontFamily" Value="{StaticResource Icons}"/><Setter Property="FontSize" Value="14"/><Setter Property="Width" Value="32"/><Setter Property="Height" Value="32"/>
+      <Setter Property="Background" Value="Transparent"/><Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}"/></Style>
+
+    <Style x:Key="Tab" TargetType="RadioButton" BasedOn="{StaticResource BtnBase}">
+      <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/><Setter Property="FontSize" Value="13"/>
+      <Setter Property="Padding" Value="11,0"/><Setter Property="Height" Value="32"/><Setter Property="GroupName" Value="tabs"/>
+      <Style.Triggers><Trigger Property="IsChecked" Value="True"><Setter Property="Background" Value="{DynamicResource Card}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Trigger></Style.Triggers></Style>
+
+    <Style x:Key="Toggle" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Focusable" Value="{Binding IsActive, RelativeSource={RelativeSource AncestorType=Window}}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+        <DockPanel Background="Transparent" MinHeight="34"><Border x:Name="T" DockPanel.Dock="Right" Width="38" Height="22" CornerRadius="11" Background="{DynamicResource CardHover}" VerticalAlignment="Center" Margin="12,0,0,0">
+          <Ellipse x:Name="K" Width="16" Height="16" Fill="{DynamicResource Muted}" HorizontalAlignment="Left" Margin="3,0"/></Border>
+          <ContentPresenter VerticalAlignment="Center"/></DockPanel>
+        <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="T" Property="Background" Value="{DynamicResource Accent}"/>
+          <Setter TargetName="K" Property="Fill" Value="{DynamicResource OnAccent}"/><Setter TargetName="K" Property="HorizontalAlignment" Value="Right"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter></Style>
+
+    <Style TargetType="TextBox">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="CaretBrush" Value="{DynamicResource Ink}"/><Setter Property="Height" Value="34"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+        <Border x:Name="B" Background="{DynamicResource Card}" CornerRadius="10" Padding="10,0" BorderThickness="1" BorderBrush="Transparent"><Grid>
+          <TextBlock x:Name="Hint" Text="{TemplateBinding Tag}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="2,0" Visibility="Collapsed"/>
+          <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/></Grid></Border>
+        <ControlTemplate.Triggers><Trigger Property="Text" Value=""><Setter TargetName="Hint" Property="Visibility" Value="Visible"/></Trigger>
+          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter></Style>
+
+    <Style x:Key="Bare" TargetType="RepeatButton"><Setter Property="Focusable" Value="False"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></Setter.Value></Setter></Style>
+    <Style TargetType="Slider">
+      <Setter Property="Height" Value="18"/><Setter Property="IsMoveToPointEnabled" Value="True"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Focusable" Value="{Binding IsActive, RelativeSource={RelativeSource AncestorType=Window}}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider"><Grid Background="Transparent">
+        <Border Height="5" CornerRadius="2.5" Background="{DynamicResource CardHover}"/>
+        <Track x:Name="PART_Track">
+          <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Focusable="False"><RepeatButton.Template><ControlTemplate><Border Background="Transparent"><Border Height="5" CornerRadius="2.5" Margin="0,0,-6,0" Background="{DynamicResource Accent}"/></Border></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton>
+          <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Style="{StaticResource Bare}"/></Track.IncreaseRepeatButton>
+          <Track.Thumb><Thumb Focusable="False"><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Width="13" Height="13" Fill="{DynamicResource Ink}"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+        </Track></Grid></ControlTemplate></Setter.Value></Setter></Style>
+
+    <Style TargetType="ScrollBar"><Setter Property="Width" Value="6"/><Setter Property="MinWidth" Value="6"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+      <Track x:Name="PART_Track" IsDirectionReversed="True"><Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Style="{StaticResource Bare}"/></Track.DecreaseRepeatButton>
+        <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Style="{StaticResource Bare}"/></Track.IncreaseRepeatButton>
+        <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="3" Background="{DynamicResource Muted}" Opacity="0.6"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track>
+    </ControlTemplate></Setter.Value></Setter></Style>
+    <Style TargetType="ToolTip"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToolTip"><Border Background="{DynamicResource CardHover}" CornerRadius="7" Padding="9,5"><ContentPresenter TextElement.Foreground="{DynamicResource Ink}"/></Border></ControlTemplate></Setter.Value></Setter></Style>
+  </Application.Resources>
+</Application>
