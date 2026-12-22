@@ -66,3 +66,7 @@ Sharing with a phone runs over your own network without encryption, behind a ran
 - The Glass theme is see-through but doesn't blur.
 - Brightness needs a monitor that accepts DDC/CI commands.
 - English only.
+
+## License
+
+[MIT](LICENSE)
