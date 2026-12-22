@@ -238,6 +238,9 @@ public static class SelfTest
             });
             Check($"brightness: {sc.Device} obeys ({was} to {got}, back to {back})", got is { } g && Math.Abs(g - to) <= 1 && back is { } k && Math.Abs(k - was) <= 1);
         }
+        Native.RECT mon = new() { R = 2560, B = 1440 }, over = new() { L = -8, T = -8, R = 2568, B = 1448 };
+        Check("fullscreen: games and videos count", Native.Covers(unchecked((int)0x94000000), mon, mon));
+        Check("fullscreen: maximised apps don't, even over an auto-hiding taskbar", !Native.Covers(0x15040000, over, mon) && !Native.Covers(0x15CF0000, over, mon));
         Check("apps listed", Apps.All() is { Count: > 20 } apps && Apps.Icon(apps[0].Id) != null);
         Check("open windows listed", Desk.Windows() is { Count: > 0 } wins && wins.Any(x => Desk.Icon(x.Handle) != null));
         Out.Add($"info windows taskbar visible: {Desk.TaskbarVisible(Native.Pick("").Handle)}");
@@ -260,12 +263,48 @@ public static class SelfTest
     public static async void Bench(MainWindow w, string state)
     {
         if (state == "stress") { await Stress(w); return; }
+        if (state == "reach") { await ReachTest(w); return; }
         if (state is not ("playing" or "open")) return;
         var cover = BitmapSource.Create(240, 240, 96, 96, PixelFormats.Bgr32, null, new byte[240 * 240 * 4], 960);
         cover.Freeze();
         (w.Media.Title, w.Media.Artist, w.Media.Art, w.Media.Playing, w.Media.Duration) = ("Benchmark", "Benchmark", cover, true, TimeSpan.FromSeconds(214));
         w.RefreshMedia();
         if (state == "open") w.DemoState("Control");
+    }
+
+    /// Moves the real mouse to a hidden island over and over, then puts it back.
+    static async Task ReachTest(MainWindow w)
+    {
+        await Task.Delay(1500);
+        var (x, y, d) = w.DemoTop;
+        var home = Native.Cursor;
+        int shown = 0, opened = 0, hid = 0, early = 0;
+        const int tries = 8;
+        var slowest = 0L;
+        var notes = new List<string>();
+        try
+        {
+            for (var i = 0; i < tries; i++)
+            {
+                (x, y, d) = w.DemoTop; // it shifts a little every minute
+                var side = (int)((i % 2 == 0 ? 1 : -1) * (120 + 24 * i) * d); // 120 to 288 either side
+                Native.SetCursorPos(x + side, y); await Task.Delay(300);
+                notes.Add($"try {i}: at {side}, asked {x + side},{y}, mouse {Native.Cursor}, {w.DemoSeen}, fullscreen {w.DemoFull}, top {w.DemoTop}");
+                if (!w.DemoSeen.Hidden) shown++;
+                if (w.DemoSeen.Open) early++;
+                Native.SetCursorPos(x, y + (int)(i * 3 * d));
+                var t = System.Diagnostics.Stopwatch.StartNew();
+                while (!w.DemoSeen.Open && t.ElapsedMilliseconds < 1500) await Task.Delay(15);
+                notes.Add($"   centre: mouse {Native.Cursor}, {w.DemoSeen}, {t.ElapsedMilliseconds} ms");
+                if (w.DemoSeen.Open) { opened++; slowest = Math.Max(slowest, t.ElapsedMilliseconds); }
+                await Task.Delay(200);
+                Native.SetCursorPos(x, y + (int)(900 * d)); await Task.Delay(2300);
+                if (w.DemoSeen is { Hidden: true, Open: false }) hid++;
+            }
+        }
+        finally { if (home is { } h) Native.SetCursorPos(h.X, h.Y); }
+        File.WriteAllText(Path.Combine(Store.Dir, "reach.txt"), $"pill shown {shown}/{tries}, opened too early {early}, opened {opened}/{tries} (slowest {slowest} ms), hid again {hid}/{tries}\n" + string.Join("\n", notes));
+        w.Quit();
     }
 
     /// Frame timing while opening and closing, then memory with a dozen different 1440p pictures copied.

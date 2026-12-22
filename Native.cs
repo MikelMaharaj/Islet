@@ -10,7 +10,7 @@ namespace Islet;
 public static class Native
 {
     public const int WM_MOUSEACTIVATE = 0x21, WM_HOTKEY = 0x312, WM_CLIPBOARDUPDATE = 0x31D;
-    const int GWL_EXSTYLE = -20, GWL_STYLE = -16, WS_EX_NOACTIVATE = 0x08000000, WS_EX_TOOLWINDOW = 0x80, WS_CAPTION = 0xC00000;
+    const int GWL_EXSTYLE = -20, GWL_STYLE = -16, WS_EX_NOACTIVATE = 0x08000000, WS_EX_TOOLWINDOW = 0x80, WS_CAPTION = 0xC00000, WS_MAXIMIZE = 0x1000000, WS_THICKFRAME = 0x40000;
 
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
     [StructLayout(LayoutKind.Sequential)] struct MONITORINFO { public int Size; public RECT Monitor, Work; public uint Flags; }
@@ -87,12 +87,22 @@ public static class Native
         var cls = new StringBuilder(64);
         GetClassNameW(h, cls, 64);
         if (cls.ToString() is "Progman" or "WorkerW" or "XamlExplorerHostIslandWindow" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return false;
-        if ((GetWindowLong(h, GWL_STYLE) & WS_CAPTION) == WS_CAPTION) return false;
         var mi = new MONITORINFO { Size = Marshal.SizeOf<MONITORINFO>() };
         if (MonitorOf(h) != monitor || !GetMonitorInfoW(monitor, ref mi)) return false;
-        var m = mi.Monitor;
-        return r.L <= m.L && r.T <= m.T && r.R >= m.R && r.B >= m.B;
+        return Covers(GetWindowLong(h, GWL_STYLE), r, mi.Monitor);
     }
+
+    /// With an auto-hiding taskbar, a maximised window without a title bar also fills the monitor. It can still be resized, a game or video can't.
+    public static bool Covers(int style, RECT r, RECT m) =>
+        (style & WS_CAPTION) != WS_CAPTION && (style & (WS_MAXIMIZE | WS_THICKFRAME)) != (WS_MAXIMIZE | WS_THICKFRAME)
+        && r.L <= m.L && r.T <= m.T && r.R >= m.R && r.B >= m.B;
+
+    [StructLayout(LayoutKind.Sequential)] struct POINT { public int X, Y; }
+    [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] static extern short GetAsyncKeyState(int k);
+    public static (int X, int Y)? Cursor => GetCursorPos(out var p) ? (p.X, p.Y) : null; // null on the lock screen
+    public static bool MouseHeld => GetAsyncKeyState(1) < 0 || GetAsyncKeyState(2) < 0;
 
     public static ImageSource? FileIcon(string path)
     {

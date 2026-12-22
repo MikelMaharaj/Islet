@@ -86,6 +86,7 @@ public partial class MainWindow : Window
         Media.TrackChanged += () => Peek($"{Media.Title}{(Media.Artist == "" ? "" : ", " + Media.Artist)}", 3);
         _enter.Tick += (_, _) => { _enter.Stop(); if (Island.IsMouseOver && _mode == Mode.Pill && !_fullscreen) Open(); };
         _leave.Tick += (_, _) => { _leave.Stop(); if (!Island.IsMouseOver && !_sticky && !_dragging && !IsActive && _mode == Mode.Open) Collapse(); };
+        _reach.Tick += (_, _) => Reach();
         _peekTimer.Tick += (_, _) => { _peekTimer.Stop(); _peek = ""; RefreshPill(); Motion.Slide(PillText, 0, -7); };
         _tick.Tick += (_, _) => Tick();
         Deactivated += (_, _) =>
@@ -345,9 +346,10 @@ public partial class MainWindow : Window
         if (_focusEnd is { } end) PillFocus.Text = Span(end - DateTime.Now);
         PillMic.Visibility = V(_micMuted);
         Animate(Media.Playing && _mode == Mode.Pill);
-        var rest = Set.HideAtRest && _mode == Mode.Pill && _peek == "";
-        // Nearly, not fully, see-through: the strip can still feel the mouse.
-        if (rest != _resting) { _resting = rest; Stage.BeginAnimation(OpacityProperty, new DoubleAnimation(rest ? 0.01 : 1, TimeSpan.FromMilliseconds(rest ? 400 : 60))); _pillW = 0; }
+        var rest = Set.HideAtRest && _mode == Mode.Pill && _peek == "" && !_reached;
+        if (Set.HideAtRest && !_demo) _reach.Start(); else { _reach.Stop(); _reached = false; }
+        // Fully see-through, so clicks reach whatever is underneath. Reach() watches for the mouse instead.
+        if (rest != _resting) { _resting = rest; Stage.BeginAnimation(OpacityProperty, new DoubleAnimation(rest ? 0 : 1, TimeSpan.FromMilliseconds(rest ? 400 : 60))); _pillW = 0; }
         if (_mode != Mode.Pill) return;
         var (w, _, _) = Target();
         if (Math.Abs(w - _pillW) < 6 && Island.ActualHeight < 40) return; // ignore tiny changes such as 1:11 to 1:12
@@ -356,6 +358,38 @@ public partial class MainWindow : Window
     }
     double _pillW;
     bool _resting;
+
+    // Hidden at rest: the mouse near the middle of the top edge brings the pill back, and resting on the pill opens it.
+    readonly DispatcherTimer _reach = new(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(60) };
+    bool _reached, _openedByReach;
+    int _overPill;
+    DateTime _reachEnds;
+
+    void Reach()
+    {
+        if (Native.Cursor is not { } c || _hwnd == 0 || _mode == Mode.Alert) return;
+        var dpi = Native.GetDpiForWindow(_hwnd) / 96.0;
+        var (left, top) = Native.TopLeft(_hwnd);
+        var side = Math.Abs(c.X - (left + Width * dpi / 2)) / dpi;
+        var down = (c.Y - top) / dpi;
+        var onIsland = side <= Island.ActualWidth / 2 && down >= -10 && down <= Math.Max(Island.ActualHeight, 32) + Island.TranslatePoint(new(), Stage).Y;
+        if (_mode == Mode.Open)
+        {
+            // Windows only reports the mouse leaving if it first saw it arrive, so check once by hand.
+            if (!_openedByReach) return;
+            if (Island.IsMouseOver) _openedByReach = false;
+            else if (!onIsland) { _openedByReach = false; _leave.Start(); }
+            return;
+        }
+        var near = !_fullscreen && down >= -10 && side <= (_reached ? 360 : 340) && down <= (_reached ? 60 : 8);
+        if (near) _reachEnds = DateTime.Now.AddSeconds(1.2);
+        if (near != _reached && (near || DateTime.Now >= _reachEnds)) { _reached = near; _overPill = 0; RefreshPill(); return; }
+        _overPill = near && onIsland && !Native.MouseHeld ? _overPill + 1 : 0;
+        if (_overPill < 3) return;
+        _overPill = 0;
+        _openedByReach = true;
+        Open();
+    }
     IntPtr _screen;
     int _minute;
 
@@ -862,6 +896,9 @@ public partial class MainWindow : Window
     public void DemoLevels(List<(Native.Screen, int?)> screens, List<AppSound> apps) { ShowBrights(screens); ShowApps(apps); }
     public (double All, double[] Each) DemoAllBright(double v) { _brightAll!.Slider.Value = v; return (_brightAll.Slider.Value, [.. _brights.Values.Select(b => b.Level.Slider.Value)]); }
     public double DemoOneBright(int i, double v) { _brights.Values.ElementAt(i).Level.Slider.Value = v; return _brightAll!.Slider.Value; }
+    public bool DemoFull => _fullscreen;
+    public (bool Hidden, bool Open) DemoSeen => (_resting, _mode == Mode.Open);
+    public (int X, int Y, double Dpi) DemoTop { get { var (x, y) = Native.TopLeft(_hwnd); var d = Native.GetDpiForWindow(_hwnd) / 96.0; return ((int)(x + Width * d / 2), y, d); } }
     public void DemoFocusExpires() { SetFocus(DateTime.Now.AddSeconds(-1)); Tick(); }
     public FrameworkElement DemoRoot => Stage;
 }

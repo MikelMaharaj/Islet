@@ -885,7 +885,7 @@ public partial class MainWindow
         Add(screens);
         Head("OLED protection");
         Add(Ui.Toggle("Shift a little every minute", "Moves the island sideways so no pixel stays lit in one spot.", Set.PixelShift, on => { Set.PixelShift = on; Save(); Place(); }));
-        Add(Ui.Toggle("Hide until I reach for it", "Shows nothing at rest. Touch the top edge to open it. Reminders and pop-ups still appear.", Set.HideAtRest, on => { Set.HideAtRest = on; Save(); }));
+        Add(Ui.Toggle("Hide until I reach for it", "Shows nothing at rest. Move the mouse to the top edge near the middle to bring it back. Reminders and pop-ups still appear.", Set.HideAtRest, on => { Set.HideAtRest = on; Save(); }));
         into = MoreSettings;
         Head("Taskbar");
         Add(Ui.Toggle("Show Islet's taskbar", "Pinned and open apps along the bottom of the island's monitor.", Set.Taskbar, on => { Set.Taskbar = on; Save(); ShowBar(on); }));
